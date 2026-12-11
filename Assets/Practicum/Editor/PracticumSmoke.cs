@@ -91,7 +91,7 @@ public static class PracticumSmoke
             Need(sphere.GetComponent<Rigidbody>().useGravity,"No active projectile body");
             Need(Mathf.Approximately(sphere.Mass,config.x)&&Mathf.Approximately(sphere.Radius,config.y),"Mass/radius drift");
             Need(Find<LineRenderer>().positionCount>4,"Preview is missing");
-            if(sceneIndex==0) Need(cannon.transform.Find("Muzzle").GetComponentInChildren<ParticleSystem>().isPlaying,"Missing visual effect");
+            Need(cannon.transform.Find("Muzzle").GetComponentInChildren<ParticleSystem>().isPlaying,"Missing visual effect");
             firedAt=now; waiting=true;
             int currentScene=sceneIndex, currentShot=shotIndex;
             sphere.Impacted+=actual=>{
@@ -109,5 +109,6 @@ public static class PracticumSmoke
         }
     }
 }
+
 
 
