@@ -10,6 +10,10 @@ public sealed class CannonController : MonoBehaviour
     [SerializeField] float nextMass = 1.2f;
     [SerializeField] float nextRadius = 0.28f;
     [SerializeField] float speed = 12f;
+    Transform pitch;
+    Vector3 socketOffset;
+    Quaternion socketRotation;
+    float elevation;
 
     public void Setup(Transform exit, QuadraticDrag sphere, TrajectoryRenderer guide, TargetSpawner spawner)
     {
@@ -17,7 +21,17 @@ public sealed class CannonController : MonoBehaviour
         targets = spawner; randomize = spawner != null;
     }
 
-    void Start() { SelectNext(); }
+    void Start()
+    {
+        SelectNext();
+        if (!randomize) return;
+        pitch = transform.Find("Pitch");
+        if (!pitch) return;
+        var inverse = Quaternion.Inverse(pitch.localRotation);
+        socketOffset = inverse * (muzzle.localPosition - pitch.localPosition);
+        socketRotation = inverse * muzzle.localRotation;
+        elevation = -Mathf.DeltaAngle(0f, pitch.localEulerAngles.x);
+    }
 
     void SelectNext()
     {
@@ -34,14 +48,41 @@ public sealed class CannonController : MonoBehaviour
         transform.Rotate(0f, yaw * 72f * Time.deltaTime, 0f);
         var p = transform.position + Vector3.ClampMagnitude(new Vector3(x, 0, z), 1f) * (4f * Time.deltaTime);
         transform.position = new Vector3(Mathf.Clamp(p.x, -9f, 9f), p.y, Mathf.Clamp(p.z, -7f, 3f));
+        ReadFlightControls();
         if (Input.GetKeyDown(KeyCode.Space)) Fire();
     }
+
+    void ReadFlightControls()
+    {
+        if (!randomize || !pitch) return;
+        int direction = Held(KeyCode.UpArrow, KeyCode.DownArrow);
+        bool more = Input.GetKey(KeyCode.Equals) || Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus);
+        bool less = Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus);
+        int throttle = (more ? 1 : 0) - (less ? 1 : 0);
+        SetFlightControls(elevation + direction * 38f * Time.deltaTime, speed + throttle * 9f * Time.deltaTime);
+    }
+
+    static int Held(KeyCode positive, KeyCode negative) =>
+       (Input.GetKey(positive) ? 1 : 0) - (Input.GetKey(negative) ? 1 : 0);
+
+    public void SetFlightControls(float angle, float flightSpeed)
+    {
+        if (!randomize || !pitch) return;
+        elevation = Mathf.Clamp(angle, 2f, 53f);
+        speed = Mathf.Clamp(flightSpeed, 7f, 20f);
+        var tilt = Quaternion.Euler(-elevation, 0, 0);
+        pitch.localRotation = tilt;
+        muzzle.localPosition = pitch.localPosition + tilt * socketOffset;
+        muzzle.localRotation = tilt * socketRotation;
+    }
+
 
     public void Fire()
     {
         var sphere = Instantiate(projectile, muzzle.position, muzzle.rotation);
         sphere.SetPhysicalParams(nextMass, nextRadius);
         sphere.Launch(muzzle.forward * speed);
+        GetComponent<ArcadeShotFx>()?.Play();
         SelectNext();
     }
 
@@ -49,13 +90,17 @@ public sealed class CannonController : MonoBehaviour
 
     void OnGUI()
     {
-        var area = new Rect(18, 18, 310, randomize ? 104 : 132);
+        var area = new Rect(18, 18, 310, randomize ? 128 : 132);
         GUI.Box(area, GUIContent.none);
         GUILayout.BeginArea(new Rect(30, 23, 286, area.height - 6));
         GUILayout.Label(randomize ? "01  /  ПУШКА И МИШЕНИ" : "02  /  БАЛЛИСТИКА");
         GUILayout.Label("WASD: перемещение   Q/E: поворот   Space: пуск");
         GUILayout.Label($"Следующий шар: масса {nextMass:F2}   радиус {nextRadius:F2}");
-        if (randomize) GUILayout.Label($"Попадания: {targets.Score}");
+        if (randomize)
+        {
+            GUILayout.Label($"↑/↓: наклон {elevation:F0}°   +/−: скорость {speed:F1}");
+            GUILayout.Label($"Попадания: {targets.Score}");
+        }
         else
         {
             nextMass = GUILayout.HorizontalSlider(nextMass, 0.6f, 2f);
@@ -64,4 +109,6 @@ public sealed class CannonController : MonoBehaviour
         GUILayout.EndArea();
     }
 }
+
+
 

@@ -45,7 +45,20 @@ public static class PracticumSmoke
                 Require(cannon!=null,"No controller");
                 Require(UnityEngine.Object.FindFirstObjectByType<LineRenderer>().positionCount>4,"No trajectory");
                 Require(UnityEngine.Object.FindObjectsByType<FlyingTarget>(FindObjectsSortMode.None).Length>=1,"No flying targets");
+                var line=UnityEngine.Object.FindFirstObjectByType<LineRenderer>();
+                var pitch=cannon.transform.Find("Pitch");
+                var exit=cannon.transform.Find("Muzzle");
+                var before=exit.forward;
+                cannon.SetFlightControls(39f,16f);
+                Require(Vector3.Angle(before,exit.forward)>10f, "Virtual socket did not tilt");
+                Require(Vector3.Angle(pitch.forward,exit.forward)<.02f, "Visual position and virtual socket disagree");
+                Require(line.positionCount>4,"Missing live preview");
+
                 cannon.Fire();
+                var muzzle = cannon.transform.Find("Muzzle");
+                Require(cannon.GetComponent<ArcadeShotFx>() != null, "No shot VFX");
+                Require(muzzle.GetComponentInChildren<ParticleSystem>().isPlaying, "Particles did not start");
+                Require(muzzle.GetComponentInChildren<Light>().intensity > 0, "Flash did not start");
                 Require(UnityEngine.Object.FindFirstObjectByType<QuadraticDrag>()!=null,"No live sphere");
                 fired=true;
             }
@@ -69,5 +82,7 @@ public static class PracticumSmoke
         }
     }
 }
+
+
 
 
