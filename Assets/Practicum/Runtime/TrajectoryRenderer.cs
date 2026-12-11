@@ -3,24 +3,34 @@ using UnityEngine;
 [RequireComponent(typeof(LineRenderer))]
 public sealed class TrajectoryRenderer : MonoBehaviour
 {
-    readonly Vector3[] positions = new Vector3[240];
-    public void Draw(Vector3 p, Vector3 v, float mass, float radius)
+    readonly Vector3[] positions=new Vector3[401];
+    public Vector3 Wind { get; set; }
+    LineRenderer line;
+
+    void Awake() { line=GetComponent<LineRenderer>(); }
+
+    public Vector3 Draw(Vector3 position,Vector3 velocity,float mass,float radius)
     {
-        var line = GetComponent<LineRenderer>();
-        int count = 1;
-        positions[0] = p;
+        float dt=Time.fixedDeltaTime;
+        int count=1;
+        positions[0]=position;
         Physics.SyncTransforms();
-        for (int i = 1; i < positions.Length; ++i)
+        for(int i=1;i<positions.Length;++i)
         {
-            v = QuadraticDrag.Step(v, mass, radius, Time.fixedDeltaTime);
-            Vector3 next = p + v * Time.fixedDeltaTime;
-            bool impact = QuadraticDrag.Trace(p, next, radius, out var hit);
-            positions[count++] = impact ? p + v.normalized * hit.distance : next;
-            p = next;
-            if (impact) break;
+            velocity+=(Physics.gravity+QuadraticDrag.DragAcceleration(velocity,mass,radius,Wind))*dt;
+            var step=velocity*dt;
+            var next=position+step;
+            if(QuadraticDrag.Trace(position,next,radius,out var hit))
+            {
+                positions[count++]=position+step.normalized*hit.distance;
+                break;
+            }
+            positions[count++]=next;
+            position=next;
         }
-        line.positionCount = count;
-        for (int i = 0; i < count; ++i) line.SetPosition(i, positions[i]);
+        line.positionCount=count;
+        line.SetPositions(positions);
+        return positions[count-1];
     }
 }
 

@@ -1,55 +1,68 @@
+using System;
 using UnityEngine;
 
+// Forces for Unity's fictional physics exercise.
+[RequireComponent(typeof(Rigidbody),typeof(SphereCollider))]
 public sealed class QuadraticDrag : MonoBehaviour
 {
-    [SerializeField, Min(0.1f)] float mass = 1f;
-    [SerializeField, Min(0.03f)] float radius = 0.25f;
+    [SerializeField, Min(.001f)] float mass = 1f;
+    [SerializeField, Min(.03f)] float radius = .25f;
     public float Mass => mass;
     public float Radius => radius;
-    Vector3 velocity;
+    public event Action<Vector3> Impacted;
+    public const float Lifetime = 8f;
+    public const int ProjectileLayer = 2;
+    Rigidbody body;
+    Vector3 wind;
     bool flying;
 
-    public void SetPhysicalParams(float newMass, float newRadius)
+    void Awake() { body=GetComponent<Rigidbody>(); }
+
+    public void SetPhysicalParams(float newMass,float newRadius)
     {
-        mass = Mathf.Max(0.1f, newMass);
-        radius = Mathf.Max(0.03f, newRadius);
-        transform.localScale = Vector3.one * (2f * radius);
+        mass=Mathf.Max(.001f,newMass);
+        radius=Mathf.Max(.03f,newRadius);
+        transform.localScale=Vector3.one*(2f*radius);
+        body.mass=mass;
     }
 
-    // Stylized game-world coefficients; shared by preview and moving sphere.
-    public static Vector3 Step(Vector3 v, float mass, float radius, float dt)
+    public static Vector3 DragAcceleration(Vector3 velocity,float mass,float radius,Vector3 wind)
     {
-        var drag = Mathf.Min(0.24f * radius * radius / mass * v.magnitude * dt, 0.8f);
-        return v * (1f - drag) + Vector3.down * (9f * dt);
+        var relative=velocity-wind;
+        return -(.5f*1.225f*.47f*Mathf.PI*radius*radius/mass)*relative.magnitude*relative;
     }
 
-    public static bool Trace(Vector3 from, Vector3 to, float radius, out RaycastHit hit)
+    public static bool Trace(Vector3 from,Vector3 to,float radius,out RaycastHit hit)
     {
-        var change = to - from;
-        return Physics.SphereCast(from, radius, change.normalized, out hit, change.magnitude, ~(1 << 2), QueryTriggerInteraction.Ignore);
+        var d=to-from;
+        return Physics.SphereCast(from,radius,d.normalized,out hit,d.magnitude,
+            ~(1<<ProjectileLayer),QueryTriggerInteraction.Ignore);
     }
 
-    public void Launch(Vector3 v)
+    public void Launch(Vector3 velocity,Vector3 windVelocity)
     {
-        velocity = v;
-        flying = true;
-        Destroy(gameObject, 8f);
+        wind=windVelocity;
+        Physics.IgnoreLayerCollision(ProjectileLayer,ProjectileLayer,true);
+        body.linearDamping=0;
+        body.useGravity=true;
+        body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+        body.linearVelocity=velocity;
+        flying=true;
+        Destroy(gameObject,Lifetime);
     }
 
     void FixedUpdate()
     {
-        if (!flying) return;
-        float dt = Time.fixedDeltaTime;
-        velocity = Step(velocity, mass, radius, dt);
-        Vector3 next = transform.position + velocity * dt;
-        if (Trace(transform.position, next, radius, out var hit))
-        {
-            flying = false;
-            var target = hit.collider.GetComponent<FlyingTarget>();
-            if (target != null) target.Pop();
-            Destroy(gameObject);
-        }
-        else transform.position = next;
+        if(flying) body.AddForce(DragAcceleration(body.linearVelocity,mass,radius,wind),ForceMode.Acceleration);
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if(!flying) return;
+        flying=false;
+        Impacted?.Invoke(body.position);
+        if(collision.collider.TryGetComponent<FlyingTarget>(out var target)) target.Pop();
+        Destroy(gameObject);
     }
 }
 

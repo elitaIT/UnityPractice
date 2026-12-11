@@ -337,6 +337,7 @@ MonoBehaviour:
   nextMass: 1.2
   nextRadius: 0.28
   speed: 12
+  arcadeWind: {x: 0.8, y: 0, z: 0.3}
 --- !u!4 &40140748
 Transform:
   m_ObjectHideFlags: 0
@@ -1629,6 +1630,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TargetSpawner
   targetMaterial: {fileID: 2100000, guid: 44f8be68a1354264fbafddd77aa0be31, type: 2}
+  targetPrefab: {fileID: 8144145220248283217, guid: 657ac591df9c83c44ab013c9cecbec64, type: 3}
   maximumTargets: 5
   spawnInterval: 0.9
 --- !u!4 &520290899
@@ -5741,7 +5743,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -11182,7 +11184,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1
@@ -16166,7 +16168,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 1

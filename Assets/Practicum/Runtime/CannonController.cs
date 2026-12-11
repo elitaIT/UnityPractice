@@ -10,6 +10,8 @@ public sealed class CannonController : MonoBehaviour
     [SerializeField] float nextMass = 1.2f;
     [SerializeField] float nextRadius = 0.28f;
     [SerializeField] float speed = 12f;
+    [SerializeField] Vector3 arcadeWind = new Vector3(.8f,0f,.3f);
+    int shotCount;
     Transform pitch;
     Vector3 socketOffset;
     Quaternion socketRotation;
@@ -24,6 +26,7 @@ public sealed class CannonController : MonoBehaviour
     void Start()
     {
         SelectNext();
+        trajectory.Wind = randomize ? arcadeWind : Vector3.zero;
         if (!randomize) return;
         pitch = transform.Find("Pitch");
         if (!pitch) return;
@@ -77,20 +80,23 @@ public sealed class CannonController : MonoBehaviour
     }
 
 
-    public void Fire()
+    public QuadraticDrag Fire()
     {
         var sphere = Instantiate(projectile, muzzle.position, muzzle.rotation);
         sphere.SetPhysicalParams(nextMass, nextRadius);
-        sphere.Launch(muzzle.forward * speed);
+        sphere.Launch(muzzle.forward * speed, trajectory.Wind);
+        shotCount++;
         GetComponent<ArcadeShotFx>()?.Play();
         SelectNext();
+        return sphere;
     }
 
-    void LateUpdate() => trajectory.Draw(muzzle.position, muzzle.forward * speed, nextMass, nextRadius);
+    public Vector3 PredictNextShot() => trajectory.Draw(muzzle.position, muzzle.forward * speed, nextMass, nextRadius);
+    void LateUpdate() => PredictNextShot();
 
     void OnGUI()
     {
-        var area = new Rect(18, 18, 310, randomize ? 128 : 132);
+        var area = new Rect(18, 18, 310, randomize ? 146 : 132);
         GUI.Box(area, GUIContent.none);
         GUILayout.BeginArea(new Rect(30, 23, 286, area.height - 6));
         GUILayout.Label(randomize ? "01  /  ПУШКА И МИШЕНИ" : "02  /  БАЛЛИСТИКА");
@@ -99,7 +105,7 @@ public sealed class CannonController : MonoBehaviour
         if (randomize)
         {
             GUILayout.Label($"↑/↓: наклон {elevation:F0}°   +/−: скорость {speed:F1}");
-            GUILayout.Label($"Попадания: {targets.Score}");
+            GUILayout.Label($"Выстрелы: {shotCount}   Попадания: {targets.Score}   Ветер: {arcadeWind.magnitude:F1}");
         }
         else
         {
@@ -109,6 +115,7 @@ public sealed class CannonController : MonoBehaviour
         GUILayout.EndArea();
     }
 }
+
 
 
 
